@@ -10,7 +10,6 @@ import { ExtensionState } from "./state";
 import {
   CLIENT_OF_TARGET,
   describeRemoval,
-  excludeFromGit,
   parseRemovalReport,
   portableEntry,
   removeArgs,
@@ -110,36 +109,37 @@ async function targetsFor(folder: vscode.WorkspaceFolder): Promise<Target[]> {
   const cursorGlobal = path.join(home, ".cursor", "mcp.json");
   const windsurf = path.join(home, ".codeium", "windsurf", "mcp_config.json");
 
-  // A project file may be committed. With the analysis in the project the entry needs no path of this
-  // machine, so it is written portable; with it in the extension's private storage it cannot be.
+  // A project file may be committed, so it only ever gets the portable entry. With the analysis in the extension's
+  // private storage the entry names paths of this machine: then no project file is offered, only user-level ones.
   const portable = storageFor(folder).mode === "workspace";
-  const sharedNote = portable ? "shared — the portable `npx -y clarifydoc mcp`, safe to commit" : "this machine only; the entry holds your local path, so don't commit it";
+  const sharedNote = "shared — the portable `npx -y clarifydoc mcp`, safe to commit";
   const targets: Target[] = [];
   if (await claudeAvailable()) {
     targets.push({
       kind: "claude-cli",
       label: "Claude Code",
-      detail: "claude mcp add — available in every project you open",
+      detail: portable ? "claude mcp add — available in every project you open" : "claude mcp add — for this project, kept in your own Claude Code config",
     });
   }
+  if (portable) {
+    targets.push({
+      kind: "json",
+      label: "Claude Code (this project)",
+      detail: `${projectMcp} — ${sharedNote}`,
+      file: projectMcp,
+      key: "mcpServers",
+      claude: true,
+      shared: true,
+    });
+  }
+  const cursorShared = portable && (await fileExists(cursorProject));
   targets.push({
     kind: "json",
-    label: "Claude Code (this project)",
-    // Machine-only entries name this machine's extension install, so the file works
-    // here only — committed, it would hand teammates a path they do not have.
-    detail: `${projectMcp} — ${sharedNote}`,
-    file: projectMcp,
+    label: cursorShared ? "Cursor (this project)" : "Cursor",
+    detail: cursorShared ? `${cursorProject} — ${sharedNote}` : cursorGlobal,
+    file: cursorShared ? cursorProject : cursorGlobal,
     key: "mcpServers",
-    claude: true,
-    shared: true,
-  });
-  targets.push({
-    kind: "json",
-    label: (await fileExists(cursorProject)) ? "Cursor (this project)" : "Cursor",
-    detail: (await fileExists(cursorProject)) ? `${cursorProject} — ${sharedNote}` : cursorGlobal,
-    file: (await fileExists(cursorProject)) ? cursorProject : cursorGlobal,
-    key: "mcpServers",
-    ...((await fileExists(cursorProject)) ? { shared: true as const } : { userLevel: true as const }),
+    ...(cursorShared ? { shared: true as const } : { userLevel: true as const }),
   });
   targets.push({
     kind: "json",
@@ -149,8 +149,11 @@ async function targetsFor(folder: vscode.WorkspaceFolder): Promise<Target[]> {
     key: "mcpServers",
     userLevel: true,
   });
-  const gemini = path.join(folder.uri.fsPath, ".gemini", "settings.json");
-  targets.push({ kind: "json", label: "Gemini CLI (this project)", detail: `${gemini} — ${sharedNote}`, file: gemini, key: "mcpServers", shared: true });
+  // Gemini CLI reads its servers from the project here; a machine-only entry goes through "Copy the config" instead.
+  if (portable) {
+    const gemini = path.join(folder.uri.fsPath, ".gemini", "settings.json");
+    targets.push({ kind: "json", label: "Gemini CLI (this project)", detail: `${gemini} — ${sharedNote}`, file: gemini, key: "mcpServers", shared: true });
+  }
   const codex = path.join(home, ".codex", "config.toml");
   targets.push({ kind: "toml", label: "Codex", detail: `${codex} — names this project`, file: codex });
   const desktop = claudeDesktopConfig();
@@ -268,9 +271,8 @@ export async function installMcpServer(state: ExtensionState, folder: vscode.Wor
   }
 
   // A user-level config has no working directory to find the project from: name it.
-  // A shared project file carries the portable command when nothing in it is machine-specific.
-  const machineOnly = !!entry.args?.length || storageFor(folder).mode !== "workspace";
-  const written = target.shared && !machineOnly ? portableEntry() : target.userLevel && !entry.args?.length ? { ...entry, args: [folder.uri.fsPath] } : entry;
+  // A shared project file (offered only when nothing in the entry is machine-specific) carries the portable command.
+  const written = target.shared ? portableEntry() : target.userLevel && !entry.args?.length ? { ...entry, args: [folder.uri.fsPath] } : entry;
   const merged = await mergeIntoJson(target.file, target.key, written).catch((err: Error) => {
     output.error(`[mcp] could not write ${target.file}: ${err.message}`);
     return false;
@@ -284,11 +286,6 @@ export async function installMcpServer(state: ExtensionState, folder: vscode.Wor
   }
   output.info(`[mcp] installed clarifydoc into ${target.file}`);
   await rememberClient(state, folder, CLIENT_OF_TARGET[target.label as keyof typeof CLIENT_OF_TARGET]);
-  // A machine-only entry in a project file stays out of git: one line in .git/info/exclude, never .gitignore.
-  if (target.shared && machineOnly && path.basename(target.file) === ".mcp.json") {
-    const done = await excludeFromGit(target.file).catch(() => "not-git" as const);
-    if (done === "added") output.info(`[mcp] added /${path.basename(target.file)} to .git/info/exclude (machine-only entry)`);
-  }
   if (target.claude) await offerClaudeExtras(state, folder);
   const choice = await vscode.window.showInformationMessage(
     `ClarifyDoc: added to ${path.basename(target.file)}. Restart ${target.label} to pick it up.`,
