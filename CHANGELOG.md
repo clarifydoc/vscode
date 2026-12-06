@@ -1,5 +1,24 @@
 # Change Log
 
+## 0.1.25
+
+The bundled analyzer is now 1.4.0 (extractor 1.846.0), so each project is analyzed again once after the update,
+when you pause. It reads Elm, GDScript, Solidity, SystemVerilog, Robot Framework, Nix, Luau, COBOL and JCL, reads Go
+with a real parser, finds Scala http4s and more Express routes, picks the right overload by its arguments in more
+languages, and links fewer calls to classes that only share a name with a library type.
+
+- **Tests show up as tests.** Test cases in more languages — pytest, Go, JUnit, Kotest, ExUnit, XCTest, Flutter
+  widget tests and more — are recognised, so Blast Radius for This File lists the tests that reach the file you
+  change, not their helpers.
+- **A clearer Blast Radius in the report.** A rings diagram, cards you can fold, a filter that hides test files, and
+  each file's reaching tests by name.
+- **Deployment files count.** Dockerfiles, compose files, GitHub workflows, Terraform, Kustomize, Ansible and
+  Makefiles now point at the scripts and files they use, so changing a script shows what deploys it.
+- **Import cycles by risk.** Only a cycle that can fail when the code loads is marked critical.
+- **MCP setup keeps your paths private.** Registering the MCP server no longer offers to write an entry that names
+  folders on your machine into a project file you share; Cursor gets it in its user-level config instead.
+- **Report bundle updated.** dompurify 3.5.1 fixes a security advisory.
+
 ## 0.1.24
 
 The bundled analyzer is now 1.3.0 (extractor 1.775.0), so each project is analyzed again once after the update,
