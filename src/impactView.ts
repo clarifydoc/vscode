@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
 import * as fs from "fs";
-import { execFile } from "child_process";
 import { ExtensionState } from "./state";
 import { resolveCli, runClarifyDoc } from "./cli";
+import { git } from "./gitCall";
 import { outputBaseDir, summaryPath } from "./paths";
 import { absFor } from "./reveal";
 import { ImpactIcon, ImpactNode, ImpactResult, UntestedCaller, impactNodes } from "./impactModel";
@@ -41,15 +41,6 @@ const RISK_COLOR: Record<ImpactResult["risk"]["level"], string | undefined> = {
   moderate: "editorWarning.foreground",
   low: undefined,
 };
-
-/** `git -C folder …`, resolving to stdout; never runs a `core.fsmonitor` command the repository configures. */
-function git(folder: vscode.WorkspaceFolder, args: string[]): Promise<string> {
-  return new Promise((resolve, reject) =>
-    execFile("git", ["-c", "core.fsmonitor=false", "-C", folder.uri.fsPath, ...args], { maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) =>
-      err ? reject(new Error((stderr || err.message).trim())) : resolve(stdout),
-    ),
-  );
-}
 
 const baseKey = (folder: vscode.WorkspaceFolder) => `clarifydoc.impactBase:${folder.uri.fsPath}`;
 
@@ -222,7 +213,7 @@ export class ImpactView implements vscode.TreeDataProvider<Row> {
     let refs: ReturnType<typeof parseRefs> = [];
     try {
       refs = parseRefs(
-        await git(folder, [
+        await git(folder.uri.fsPath, [
           "for-each-ref",
           "--sort=-committerdate",
           "--count=60",
@@ -269,7 +260,7 @@ export class ImpactView implements vscode.TreeDataProvider<Row> {
     if (ref) {
       try {
         // Fork point with HEAD; a ref with no common history is compared directly.
-        const commit = (await git(folder, ["merge-base", ref, "HEAD"]).catch(() => git(folder, ["rev-parse", "--verify", `${ref}^{commit}`]))).trim();
+        const commit = (await git(folder.uri.fsPath, ["merge-base", ref, "HEAD"]).catch(() => git(folder.uri.fsPath, ["rev-parse", "--verify", `${ref}^{commit}`]))).trim();
         base = { label: ref, commit };
       } catch (err) {
         void vscode.window.showWarningMessage(`ClarifyDoc: cannot compare with ${ref}: ${err instanceof Error ? err.message : err}`);

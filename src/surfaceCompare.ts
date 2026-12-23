@@ -2,9 +2,9 @@ import * as vscode from "vscode";
 import * as path from "path";
 import * as fs from "fs/promises";
 import { existsSync } from "fs";
-import { execFile } from "child_process";
 import { getConfig } from "./config";
 import { resolveCli, runClarifyDoc } from "./cli";
+import { addDetachedWorktree, git } from "./gitCall";
 import { folderKey, resultsDir } from "./paths";
 import type { CompareBase } from "./compareBase";
 import type { SurfaceDiff } from "./surfaceModel";
@@ -51,14 +51,6 @@ export async function hasBaseAnalysis(context: vscode.ExtensionContext, folder: 
   return !head || head === (await manifestVersion(dir));
 }
 
-function git(cwd: string, args: string[]): Promise<string> {
-  return new Promise((resolve, reject) =>
-    execFile("git", ["-c", "core.fsmonitor=false", "-C", cwd, ...args], { maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) =>
-      err ? reject(new Error((stderr || err.message).trim())) : resolve(stdout),
-    ),
-  );
-}
-
 /** Analyze the base commit (see the module comment). Throws with what failed. */
 export async function analyzeBase(
   context: vscode.ExtensionContext,
@@ -82,7 +74,7 @@ export async function analyzeBase(
   await fs.rm(tree, { recursive: true, force: true });
   await fs.mkdir(path.dirname(tree), { recursive: true });
   report(`checking out ${base.label}`);
-  await git(repo, ["worktree", "add", "--detach", tree, base.commit]);
+  await addDetachedWorktree(repo, tree, base.commit);
   try {
     // Seed with the workspace's analysis: unchanged files are reused by their hash.
     await fs.rm(dir, { recursive: true, force: true });

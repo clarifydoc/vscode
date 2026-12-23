@@ -1,6 +1,6 @@
 import * as path from "path";
 import * as fs from "fs/promises";
-import { execFile } from "child_process";
+import { git } from "./gitCall";
 
 /**
  * Compare checks the base out in a detached git worktree named `base-<commit>`
@@ -13,14 +13,6 @@ import { execFile } from "child_process";
 
 /** The names compare gives its worktrees. */
 export const TREE_NAME = /^base-[0-9a-f]{1,40}$/;
-
-function git(cwd: string, args: string[]): Promise<string> {
-  return new Promise((resolve, reject) =>
-    execFile("git", ["-c", "core.fsmonitor=false", "-C", cwd, ...args], { maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) =>
-      err ? reject(new Error((stderr || err.message).trim())) : resolve(stdout),
-    ),
-  );
-}
 
 /** Trees of runs in this window, so deactivate can sweep them without being told where they are. */
 const known = new Set<string>();
