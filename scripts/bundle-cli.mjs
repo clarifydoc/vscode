@@ -100,10 +100,13 @@ function parseClosure(out) {
 rmSync(dest, { recursive: true, force: true });
 mkdirSync(join(dest, "node_modules"), { recursive: true });
 
-// ── dist/ — skip source maps and declarations (dead weight at runtime) ─────
+// ── dist/ — skip source maps and declarations (dead weight at runtime), and
+// the linker's module: it is there only where somebody built it, and the CLI's
+// own package leaves it out as well ─────────────────────────────────────────
+const LEFT_OUT = [".map", ".d.ts", "linker.wasm"];
 cpSync(distSrc, join(dest, "dist"), {
   recursive: true,
-  filter: (src) => !src.endsWith(".map") && !src.endsWith(".d.ts"),
+  filter: (src) => !LEFT_OUT.some((end) => src.endsWith(end)),
 });
 
 // ── docker/ — LSP build contexts ──────────────────────────────────────────
