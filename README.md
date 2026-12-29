@@ -178,7 +178,7 @@ your cursor is. [Details below.](#ai-agents-mcp)
   work.
 - **Hands off your source.** The analyzer only reads your files and writes to a
   single self-ignoring `.clarifydoc/` folder.
-- **MIT licensed.**
+- **Open source**, under the Apache License 2.0.
 
 ## Languages and frameworks
 
@@ -385,4 +385,5 @@ All under the **ClarifyDoc** category in the Command Palette:
 
 ## License
 
-MIT
+[Apache License 2.0](https://github.com/clarifydoc/vscode/blob/main/LICENSE). Version 0.1.25 and earlier are under the
+MIT License.

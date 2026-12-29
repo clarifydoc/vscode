@@ -118,6 +118,9 @@ const dockerSrc = join(repoRoot, "docker");
 if (!existsSync(dockerSrc)) fail(`LSP docker contexts not found at ${dockerSrc}`);
 cpSync(dockerSrc, join(dest, "docker"), { recursive: true });
 
+// ── The analyzer's license, its attribution and the notices of the components it carries ──
+for (const text of ["LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md"]) cpSync(join(repoRoot, text), join(dest, text));
+
 // ── Dependencies ───────────────────────────────────────────────────────────
 let copied = 0;
 const missingGrammarWasm = [];

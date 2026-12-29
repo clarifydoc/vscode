@@ -1,5 +1,10 @@
 # Change Log
 
+## Unreleased
+
+- **New license.** ClarifyDoc moves from the MIT License to the Apache License 2.0. It stays open source and free, at
+  work too. Version 0.1.25 and earlier stay under the MIT License.
+
 ## 0.1.25
 
 The bundled analyzer is now 1.4.0 (extractor 1.846.0), so each project is analyzed again once after the update,

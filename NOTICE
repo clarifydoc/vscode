@@ -1,0 +1,7 @@
+ClarifyDoc for Visual Studio Code
+Copyright 2026 ClarifyDoc
+https://clarifydoc.com
+
+This product includes software developed by ClarifyDoc, licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It carries the ClarifyDoc analyzer in the folder clarifydoc/, with that package's own NOTICE and THIRD-PARTY-NOTICES.md.
